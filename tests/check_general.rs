@@ -208,3 +208,30 @@ fn check_self_hosting_general_mode() {
     // Should not error (mine fallback should work)
     assert!(result.is_ok(), "check should work on oxidtr src/ via mine fallback: {:?}", result.err());
 }
+
+#[test]
+fn internal_model_check_does_not_report_the_parser_error_sigs_missing() {
+    let dir = tempfile::tempdir().unwrap();
+    let out = dir.path().join("out");
+    let gen_config =
+        oxidtr::generate::GenerateConfig::new("rust", out.to_str().unwrap());
+    oxidtr::generate::run("models/oxidtr-internal.als", &gen_config).unwrap();
+    let check_config = CheckConfig { impl_dir: out.to_str().unwrap().to_string() };
+    let result = check::run("models/oxidtr-internal.als", &check_config).unwrap();
+    let missing: Vec<_> = result
+        .diffs
+        .iter()
+        .filter_map(|d| match d {
+            oxidtr::check::differ::DiffItem::MissingStruct { name }
+                if matches!(name.as_str(), "UnexpectedToken" | "UnexpectedEof" | "InvalidSyntax") =>
+            {
+                Some(name.as_str())
+            }
+            _ => None,
+        })
+        .collect();
+    assert!(
+        missing.is_empty(),
+        "parser error sigs missing from generated output: {missing:?}"
+    );
+}

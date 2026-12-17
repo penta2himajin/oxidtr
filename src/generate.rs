@@ -17,7 +17,7 @@ use std::path::Path;
 #[derive(Debug)]
 pub enum GenerateError {
     IoError(std::io::Error),
-    ParseError(parser::ParseError),
+    ModelParse(parser::ParseError),
     LoweringError(ir::LoweringError),
     /// The target's naming conventions cannot tell two of the model's
     /// declarations apart, and the names round-trip so they cannot be
@@ -32,7 +32,7 @@ impl std::fmt::Display for GenerateError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             GenerateError::IoError(e) => write!(f, "IO error: {e}"),
-            GenerateError::ParseError(e) => write!(f, "parse error: {e}"),
+            GenerateError::ModelParse(e) => write!(f, "parse error: {e}"),
             GenerateError::LoweringError(e) => write!(f, "lowering error: {e}"),
             GenerateError::NameCollisions { target, collisions } => {
                 writeln!(f, "target `{target}` cannot distinguish {} name(s) the model \
@@ -55,7 +55,7 @@ impl From<std::io::Error> for GenerateError {
 }
 
 impl From<parser::ParseError> for GenerateError {
-    fn from(e: parser::ParseError) -> Self { GenerateError::ParseError(e) }
+    fn from(e: parser::ParseError) -> Self { GenerateError::ModelParse(e) }
 }
 
 impl From<ir::LoweringError> for GenerateError {
@@ -134,7 +134,7 @@ pub struct GenerateResult {
 pub fn load_model(input_path: &str) -> Result<parser::ast::AlloyModel, GenerateError> {
     let p = Path::new(input_path);
     if p.is_file() {
-        return parser::parse_from_path(p).map_err(GenerateError::ParseError);
+        return parser::parse_from_path(p).map_err(GenerateError::ModelParse);
     }
     if p.is_dir() {
         let conventional = ["oxidtr.als", "main.als"]
@@ -151,7 +151,7 @@ pub fn load_model(input_path: &str) -> Result<parser::ast::AlloyModel, GenerateE
                 ))
             })?,
         };
-        return parser::parse_from_path(&main).map_err(GenerateError::ParseError);
+        return parser::parse_from_path(&main).map_err(GenerateError::ModelParse);
     }
     Err(GenerateError::IoError(std::io::Error::new(
         std::io::ErrorKind::NotFound,
@@ -216,7 +216,7 @@ pub fn run(input_path: &str, config: &GenerateConfig) -> Result<GenerateResult, 
                 eprintln!("  候補: {s}");
             }
         }
-        return Err(GenerateError::ParseError(parser::ParseError::InvalidSyntax {
+        return Err(GenerateError::ModelParse(parser::ParseError::InvalidSyntax {
             message: format!("{} warning(s) found with --warnings=error", warnings.len()),
             pos: 0,
         }));
@@ -254,7 +254,7 @@ pub fn run(input_path: &str, config: &GenerateConfig) -> Result<GenerateResult, 
         "csharp" | "cs" => csharp::generate(&ir),
         "lean" => lean::generate(&ir),
         other => {
-            return Err(GenerateError::ParseError(parser::ParseError::InvalidSyntax {
+            return Err(GenerateError::ModelParse(parser::ParseError::InvalidSyntax {
                 message: format!("unsupported target: {other}"),
                 pos: 0,
             }));

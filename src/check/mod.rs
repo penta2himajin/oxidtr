@@ -40,7 +40,7 @@ use std::path::Path;
 #[derive(Debug)]
 pub enum CheckError {
     IoError(std::io::Error),
-    ParseError(parser::ParseError),
+    ModelParse(parser::ParseError),
     LoweringError(ir::LoweringError),
     ImplNotFound(String),
     /// The coverage manifest beside the implementation could not be read.
@@ -53,7 +53,7 @@ impl std::fmt::Display for CheckError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             CheckError::IoError(e) => write!(f, "IO error: {e}"),
-            CheckError::ParseError(e) => write!(f, "parse error: {e}"),
+            CheckError::ModelParse(e) => write!(f, "parse error: {e}"),
             CheckError::LoweringError(e) => write!(f, "lowering error: {e}"),
             CheckError::ImplNotFound(s) => write!(f, "impl file not found: {s}"),
             CheckError::CoverageUnreadable(e) => write!(f, "unreadable coverage manifest: {e}"),
@@ -67,7 +67,7 @@ impl From<std::io::Error> for CheckError {
     fn from(e: std::io::Error) -> Self { CheckError::IoError(e) }
 }
 impl From<parser::ParseError> for CheckError {
-    fn from(e: parser::ParseError) -> Self { CheckError::ParseError(e) }
+    fn from(e: parser::ParseError) -> Self { CheckError::ModelParse(e) }
 }
 impl From<ir::LoweringError> for CheckError {
     fn from(e: ir::LoweringError) -> Self { CheckError::LoweringError(e) }
@@ -92,7 +92,7 @@ pub fn run(model_path: &str, config: &CheckConfig) -> Result<CheckResult, CheckE
     let ast = crate::generate::load_model(model_path)
         .map_err(|e| match e {
             crate::generate::GenerateError::IoError(io) => CheckError::IoError(io),
-            crate::generate::GenerateError::ParseError(pe) => CheckError::ParseError(pe),
+            crate::generate::GenerateError::ModelParse(pe) => CheckError::ModelParse(pe),
             crate::generate::GenerateError::LoweringError(le) => CheckError::LoweringError(le),
             // `load_model` parses; it never picks a target, so it has no
             // target's naming conventions to collide under.
