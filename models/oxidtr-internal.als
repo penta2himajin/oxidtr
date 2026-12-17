@@ -169,7 +169,7 @@ sig JvmContext {
 
 abstract sig CheckError {}
 sig IoError         extends CheckError {}
-sig ParseError extends CheckError {}
+sig ModelParse extends CheckError {}
 sig LoweringError extends CheckError {}
 sig ImplNotFound    extends CheckError {}
 -- The coverage manifest beside the implementation could not be read. An
